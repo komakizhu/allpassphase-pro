@@ -3,9 +3,8 @@
 // https://www.musicdsp.org/en/latest/Filters/64-biquad-c-code.html
 // https://www.musicdsp.org/en/latest/Filters/266-4th-order-linkwitz-riley-filters.html
 
-#include <iostream>
-#include <stdio.h>
-#include <math.h>
+#include <cmath>
+#include <algorithm>
 
 #include "AllPassFilter.h"
 
@@ -22,9 +21,10 @@ void AllPassFilter::setup(float freq, float sr, float q) {
 	double w0 = 2 * pi * freq / sr; // is this sr or sr/2 ?
 	double cosw0 = cos(w0);
 	double sinw0 = sin(w0);
-	const double ln2 = 0.69314718055994530942;
-	double alpha = sin(w0) * (2 * q);
-	//double alpha = sin(w0) * sinh(ln2 / 2 * q * w0/sinw0);
+	// Standard RBJ all-pass definition: a higher Q produces a narrower,
+	// more concentrated phase transition around the centre frequency.
+	const double safeQ = std::max (0.001, static_cast<double> (q));
+	double alpha = sinw0 / (2.0 * safeQ);
 
 	b0 = 1 - alpha;
 	b1 = -2 * cosw0;
@@ -49,7 +49,7 @@ void AllPassFilter::setup(float freq, float sr, float q) {
 	//zeroBuffers();
 }
 
-void AllPassFilter::copyCoefficientsFrom(AllPassFilter filter) {
+void AllPassFilter::copyCoefficientsFrom(const AllPassFilter& filter) {
 	co.c0 = filter.co.c0;
 	co.c1 = filter.co.c1;
 	co.c2 = filter.co.c2;

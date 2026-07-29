@@ -3,9 +3,9 @@
 // https://www.musicdsp.org/en/latest/Filters/64-biquad-c-code.html
 // https://www.musicdsp.org/en/latest/Filters/266-4th-order-linkwitz-riley-filters.html
 
-#include <iostream>
-#include <stdio.h>
-#include <math.h>
+#pragma once
+
+#include <cmath>
 
 
 class AllPassFilter {
@@ -30,7 +30,7 @@ private:
 	float q;
 public:
 	void setup(float freq, float sr, float q);
-	void copyCoefficientsFrom(AllPassFilter filter);
+	void copyCoefficientsFrom(const AllPassFilter& filter);
 	void zeroBuffers();
 	void processBlock(float * in, float * out, int numSamples);
 	float getFreq() {

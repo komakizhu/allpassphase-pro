@@ -1,20 +1,19 @@
-<h1>AllPassPhase VST</h1>
+<h1>allpassphase VST 2.0.0</h1>
 
 <h3>What it does</h3>
 
 It creates phase dispersion and leads to a less phase-coherent sound.
 It gives a laser zap sound to soften transients, or gives a unique character to bass sounds.
 To achieve this, it repeatedly runs the audio through all pass filters, thus creating a giant phase shift.
-Note: there is no custom GUI. The interface is provided by the host.
+Version 2.0.0 includes a custom vintage-style VST3 interface with factory and user presets.
 
 <h3>Knobs</h3>
 
 - Frequency: Controls the frequency of the filters. It affects the frequencies around the value the most. 
 Because of the nature of the filters, modulating the frequency knob too quickly is not recommended, 
 even though I have attempted to prevent this from happening when the frequency is below 500hz.
-- Q: The "pinch" of the filters. The smaller the Q, the more pronounced the dispersion near the frequency. 
-Note that when Q<sub>knob</sub>=0, Q<sub>true</sub>=0.005.
-- Intensity: Controls how many times the audio is run through the filters. The higher the number, the more CPU usage.
+- Q: Controls the width of the phase transition. Lower Q creates a broader, more audible dispersion around the centre frequency; higher Q concentrates the effect into a narrower band. The plug-in maps the knob to a conventional Q range of 0.25 to 10.0.
+- Passes: Controls how many all-pass stages process the audio, from bypass (0) to 50 passes. More passes create more cumulative phase shift and use more CPU; the display calls these stages “PASSES” to make the relationship explicit.
 - Mix: Dry/wet mix, can be used to create phaser type effects.
 
 <h3>Installation</h3>
@@ -27,7 +26,9 @@ Simply copy the provided `AllPassPhase.dll` or `AllPassPhase_x64.dll` to your pr
 
 <h4>Mac</h4>
 
-Copy the provided `allpassphase.vst` to `/Library/Audio/Plug-Ins/VST`.
+Copy the provided `allpassphase.vst3` to `/Library/Audio/Plug-Ins/VST3`.
+
+Presets can be selected from the plug-in header. Use Save to create a user preset and Rename to rename the current user preset. User presets are stored in the macOS application support folder under `allpassphase/Presets`.
 
 <h3>Compiling from source</h3>
 

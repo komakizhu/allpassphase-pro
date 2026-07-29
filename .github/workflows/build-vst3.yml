@@ -1,0 +1,69 @@
+name: Build VST3 binaries
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build-macos-intel:
+    name: macOS Intel VST3
+    runs-on: macos-13
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install JUCE
+        run: git clone --depth 1 https://github.com/juce-framework/JUCE.git juce
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=x86_64
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+
+      - name: Package
+        run: |
+          mkdir -p dist
+          ditto -c -k --keepParent build/AllPassPhase_artefacts/Release/VST3/allpassphase.vst3 dist/allpassphase-macOS-intel-x64.vst3.zip
+          shasum -a 256 dist/allpassphase-macOS-intel-x64.vst3.zip > dist/allpassphase-macOS-intel-x64.sha256
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: allpassphase-macOS-intel-x64
+          path: dist/*
+
+  build-windows:
+    name: Windows x64 VST3
+    runs-on: windows-2022
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install JUCE
+        shell: bash
+        run: git clone --depth 1 https://github.com/juce-framework/JUCE.git juce
+
+      - name: Configure
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Compress-Archive -Path build/AllPassPhase_artefacts/Release/VST3/allpassphase.vst3 -DestinationPath dist/allpassphase-Windows-x64.vst3.zip
+          (Get-FileHash dist/allpassphase-Windows-x64.vst3.zip -Algorithm SHA256).Hash.ToLower() + "  allpassphase-Windows-x64.vst3.zip" | Out-File -Encoding ascii dist/allpassphase-Windows-x64.sha256
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: allpassphase-Windows-x64
+          path: dist/*
