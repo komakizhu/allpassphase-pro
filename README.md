@@ -1,4 +1,6 @@
-<h1>allpassphase VST 2.0.0</h1>
+<h1>allpassphase pro VST 2.0.0</h1>
+
+This project is an independent fork of [enummusic/allpassphase](https://github.com/enummusic/allpassphase), with a redesigned interface, preset workflow, and cross-platform VST3 build configuration.
 
 <h3>What it does</h3>
 

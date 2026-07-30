@@ -6,7 +6,7 @@ add_subdirectory(juce)
 
 juce_add_plugin(AllPassPhase
     COMPANY_NAME "enummusic"
-    COMPANY_WEBSITE "https://github.com/komakizhu/allpassphase"
+    COMPANY_WEBSITE "https://github.com/komakizhu/allpassphase-pro"
     COMPANY_EMAIL ""
     PLUGIN_MANUFACTURER_CODE Enmu
     PLUGIN_CODE Aphs
