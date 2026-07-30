@@ -2,6 +2,8 @@
 
 This project is an independent fork of [enummusic/allpassphase](https://github.com/enummusic/allpassphase), with a redesigned interface, preset workflow, and cross-platform VST3 build configuration.
 
+![allpassphase pro interface](docs/allpassphase-pro-ui.png)
+
 <h3>What it does</h3>
 
 It creates phase dispersion and leads to a less phase-coherent sound.
