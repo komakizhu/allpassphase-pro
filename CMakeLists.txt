@@ -1,8 +1,14 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(AllPassPhase VERSION 2.0.0)
+project(AllPassPhase VERSION 2.0.1)
 
 add_subdirectory(juce)
+
+if (APPLE)
+    set(ALLPASS_PHASE_FORMATS AU VST3)
+else()
+    set(ALLPASS_PHASE_FORMATS VST3)
+endif()
 
 juce_add_plugin(AllPassPhase
     COMPANY_NAME "enummusic"
@@ -10,7 +16,7 @@ juce_add_plugin(AllPassPhase
     COMPANY_EMAIL ""
     PLUGIN_MANUFACTURER_CODE Enmu
     PLUGIN_CODE Aphs
-    FORMATS VST3
+    FORMATS ${ALLPASS_PHASE_FORMATS}
     PRODUCT_NAME "allpassphase"
     DESCRIPTION "Phase dispersion effect based on repeated all-pass filters"
     IS_SYNTH FALSE

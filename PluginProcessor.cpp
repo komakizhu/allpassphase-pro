@@ -20,7 +20,7 @@ namespace
 
     constexpr FactoryPreset factoryPresets[]
     {
-        { "Init",             0.3675f, 0.50f, 0.50f, 1.00f },
+        { "Init",             0.5131f, 0.50f, 0.50f, 1.00f },
         { "Warm Bass",        0.10f,   0.30f, 0.18f, 0.75f },
         { "Drum Softener",    0.32f,   0.42f, 0.30f, 0.65f },
         { "Wide Dispersion",  0.47f,   0.16f, 0.22f, 0.80f },
@@ -42,7 +42,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout AllPassPhaseAudioProcessor::
 
     layout.add (std::make_unique<juce::AudioParameterFloat> (
         frequencyId, "Frequency",
-        juce::NormalisableRange<float> (0.0f, 1.0f, 0.0001f), 0.3675f,
+        juce::NormalisableRange<float> (0.0f, 1.0f, 0.0001f), 0.5131f,
         juce::AudioParameterFloatAttributes()
             .withLabel ("Hz")
             .withStringFromValueFunction ([] (float value, int) {
@@ -57,11 +57,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout AllPassPhaseAudioProcessor::
             })));
 
     layout.add (std::make_unique<juce::AudioParameterFloat> (
-        intensityId, "Passes", juce::NormalisableRange<float> (0.0f, 1.0f, 0.001f), 0.5f,
+        intensityId, "Intensity", juce::NormalisableRange<float> (0.0f, 1.0f, 0.001f), 0.5f,
         juce::AudioParameterFloatAttributes()
-            .withLabel ("stages")
+            .withLabel ("iterations")
             .withStringFromValueFunction ([] (float value, int) {
-                return value <= 0.0f ? "BYPASS" : juce::String (juce::roundToInt (value * maxIterations)) + " PASSES";
+                return value <= 0.0f ? "BYPASS" : juce::String (juce::roundToInt (value * maxIterations));
             })));
 
     layout.add (std::make_unique<juce::AudioParameterFloat> (
@@ -83,9 +83,9 @@ int AllPassPhaseAudioProcessor::knobToFrequency (float value)
 
 float AllPassPhaseAudioProcessor::qFromKnob (float value)
 {
-    // Keep the host-facing parameter normalised while exposing a conventional
-    // Q range of 0.25 .. 10.0 to the filter and the user.
-    return 0.25f * std::pow (40.0f, juce::jlimit (0.0f, 1.0f, value));
+    // Match the original plug-in: the normalised Q control is multiplied by
+    // sqrt(2) before it reaches the all-pass filter.
+    return juce::jlimit (0.0f, 1.0f, value) * std::sqrt (2.0f);
 }
 
 juce::File AllPassPhaseAudioProcessor::getPresetDirectory()
@@ -282,7 +282,7 @@ void AllPassPhaseAudioProcessor::setupFilters (float frequency, float q, int req
     }
 
     // A stage that was bypassed did not receive the current signal. Clear it
-    // before putting it back into the cascade, otherwise Passes can resurrect
+    // before putting it back into the cascade, otherwise Intensity can resurrect
     // stale state and create an audible discontinuity.
     if (requestedIterations > previousIterations)
     {

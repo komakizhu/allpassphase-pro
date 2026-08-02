@@ -94,7 +94,7 @@ void AllPassPhaseLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y,
         tickLabels.addArray ({ "20", "50", "100", "200", "500", "1k", "2k", "5k", "10k", "20k" });
     else if (slider.getName() == "Q")
         tickLabels.addArray ({ "0.25", "0.5", "0.7", "1", "2", "3", "5", "7", "10" });
-    else if (slider.getName() == "PASSES")
+    else if (slider.getName() == "INTENSITY")
         tickLabels.addArray ({ "0", "1", "2", "3", "4", "5", "10", "25", "50" });
     else
         tickLabels.addArray ({ "0", "25", "50", "75", "100" });
@@ -557,8 +557,8 @@ AllPassPhaseAudioProcessorEditor::ParameterKnob::ParameterKnob (juce::AudioProce
     }
     else if (parameterID == "intensity")
     {
-        description = juce::String::fromUTF8 (u8"滤波器数量：调整全通滤波器数量；数量越多，相位偏移和CPU占用越高。") + "\n"
-                      "All-Pass Stages: Controls the number of all-pass filters. More stages increase phase shift and CPU usage.";
+        description = juce::String::fromUTF8 (u8"强度：控制音频通过全通滤波器的次数；强度越高，CPU占用越高。") + "\n"
+                      "Intensity: Controls how many times the audio passes through the filters. Higher intensity increases CPU usage.";
     }
     else
     {
@@ -600,7 +600,7 @@ AllPassPhaseAudioProcessorEditor::ParameterKnob::ParameterKnob (juce::AudioProce
         else if (parameterID == "q")
             display = juce::String (AllPassPhaseAudioProcessor::qFromKnob (value), 2);
         else if (parameterID == "intensity")
-            display = value <= 0.0f ? "Bypass" : juce::String (juce::roundToInt (value * 50.0f)) + " passes";
+            display = value <= 0.0f ? "Bypass" : juce::String (juce::roundToInt (value * 50.0f));
         else
             display = juce::String (juce::roundToInt (value * 100.0f)) + "%";
         valueLabel.setText (display, juce::dontSendNotification);
@@ -639,7 +639,7 @@ AllPassPhaseAudioProcessorEditor::AllPassPhaseAudioProcessorEditor (AllPassPhase
       phaseField (p),
       frequencyKnob (p.parameters, "frequency", "FREQUENCY", "FILTER CENTRE"),
       qKnob (p.parameters, "q", "Q", "BANDWIDTH"),
-      intensityKnob (p.parameters, "intensity", "PASSES", "ALL-PASS STAGES"),
+      intensityKnob (p.parameters, "intensity", "INTENSITY", "INTENSITY"),
       mixKnob (p.parameters, "mix", "MIX", "DRY / WET")
 {
     setLookAndFeel (&lookAndFeel);
@@ -669,7 +669,7 @@ AllPassPhaseAudioProcessorEditor::AllPassPhaseAudioProcessorEditor (AllPassPhase
     subtitleLabel.setFont (displayFont (13.0f, "Bold"));
     subtitleLabel.setVisible (false);
 
-    versionLabel.setText ("v2.0.0", juce::dontSendNotification);
+    versionLabel.setText ("v2.0.1", juce::dontSendNotification);
     versionLabel.setColour (juce::Label::textColourId, textSecondary);
     versionLabel.setFont (uiFont (10.0f, "Medium"));
     versionLabel.setJustificationType (juce::Justification::centredRight);

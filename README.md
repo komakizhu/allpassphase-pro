@@ -1,4 +1,4 @@
-<h1>allpassphase pro VST 2.0.0</h1>
+<h1>allpassphase pro VST3/AU 2.0.1</h1>
 
 This project is an independent fork of [enummusic/allpassphase](https://github.com/enummusic/allpassphase), with a redesigned interface, preset workflow, and cross-platform VST3 build configuration.
 
@@ -9,15 +9,15 @@ This project is an independent fork of [enummusic/allpassphase](https://github.c
 It creates phase dispersion and leads to a less phase-coherent sound.
 It gives a laser zap sound to soften transients, or gives a unique character to bass sounds.
 To achieve this, it repeatedly runs the audio through all pass filters, thus creating a giant phase shift.
-Version 2.0.0 includes a custom vintage-style VST3 interface with factory and user presets.
+Version 2.0.1 includes a custom vintage-style VST3/AU interface with factory and user presets.
 
 <h3>Knobs</h3>
 
 - Frequency: Controls the frequency of the filters. It affects the frequencies around the value the most. 
 Because of the nature of the filters, modulating the frequency knob too quickly is not recommended, 
 even though I have attempted to prevent this from happening when the frequency is below 500hz.
-- Q: Controls the width of the phase transition. Lower Q creates a broader, more audible dispersion around the centre frequency; higher Q concentrates the effect into a narrower band. The plug-in maps the knob to a conventional Q range of 0.25 to 10.0.
-- Passes: Controls how many all-pass stages process the audio, from bypass (0) to 50 passes. More passes create more cumulative phase shift and use more CPU; the display calls these stages “PASSES” to make the relationship explicit.
+- Q: Controls the width of the phase transition. Lower Q creates a broader, more audible dispersion around the centre frequency; higher Q concentrates the effect into a narrower band. The plug-in uses the original mapping, Q = knob value × √2.
+- Intensity: Controls how many times the audio passes through the all-pass filters, from bypass (0) to 50 iterations. Higher intensity creates more cumulative phase shift and uses more CPU.
 - Mix: Dry/wet mix, can be used to create phaser type effects.
 
 <h3>Installation</h3>
@@ -31,6 +31,8 @@ Simply copy the provided `AllPassPhase.dll` or `AllPassPhase_x64.dll` to your pr
 <h4>Mac</h4>
 
 Copy the provided `allpassphase.vst3` to `/Library/Audio/Plug-Ins/VST3`.
+
+For Audio Unit hosts, copy `allpassphase.component` to either `~/Library/Audio/Plug-Ins/Components` (for the current user) or `/Library/Audio/Plug-Ins/Components` (for all users), then rescan plug-ins in the host. The macOS AU and VST3 bundles in this release use ad-hoc signatures and are not notarized; macOS may show a Gatekeeper warning the first time, which may require manual approval in Privacy & Security.
 
 Presets can be selected from the plug-in header. Use Save to create a user preset and Rename to rename the current user preset. User presets are stored in the macOS application support folder under `allpassphase/Presets`.
 

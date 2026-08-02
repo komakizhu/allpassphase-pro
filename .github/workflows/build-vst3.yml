@@ -1,4 +1,4 @@
-name: Build VST3 binaries
+name: Build allpassphase 2.0.1 binaries
 
 on:
   workflow_dispatch:
@@ -7,11 +7,11 @@ on:
       - 'v*'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-macos-intel:
-    name: macOS Intel VST3
+    name: macOS Intel AU + VST3
     runs-on: macos-13
     steps:
       - name: Check out source
@@ -28,14 +28,56 @@ jobs:
 
       - name: Package
         run: |
+          version="${GITHUB_REF_NAME#v}"
+          if [ -z "$version" ] || [ "$version" = "$GITHUB_REF_NAME" ]; then version="2.0.1"; fi
           mkdir -p dist
-          ditto -c -k --keepParent build/AllPassPhase_artefacts/Release/VST3/allpassphase.vst3 dist/allpassphase-macOS-intel-x64.vst3.zip
-          shasum -a 256 dist/allpassphase-macOS-intel-x64.vst3.zip > dist/allpassphase-macOS-intel-x64.sha256
+          codesign --force --deep --sign - build/AllPassPhase_artefacts/Release/VST3/allpassphase.vst3
+          codesign --force --deep --sign - build/AllPassPhase_artefacts/Release/AU/allpassphase.component
+          codesign --verify --deep --strict build/AllPassPhase_artefacts/Release/VST3/allpassphase.vst3
+          codesign --verify --deep --strict build/AllPassPhase_artefacts/Release/AU/allpassphase.component
+          ditto -c -k --keepParent build/AllPassPhase_artefacts/Release/VST3/allpassphase.vst3 "dist/allpassphase-v${version}-macOS-intel-x64.vst3.zip"
+          ditto -c -k --keepParent build/AllPassPhase_artefacts/Release/AU/allpassphase.component "dist/allpassphase-v${version}-macOS-intel-x64.component.zip"
+          for archive in dist/*.zip; do shasum -a 256 "$archive" > "${archive%.zip}.sha256"; done
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: allpassphase-macOS-intel-x64
+          path: dist/*
+
+  build-macos-arm64:
+    name: macOS arm64 AU + VST3
+    runs-on: macos-14
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install JUCE
+        run: git clone --depth 1 https://github.com/juce-framework/JUCE.git juce
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+
+      - name: Package
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if [ -z "$version" ] || [ "$version" = "$GITHUB_REF_NAME" ]; then version="2.0.1"; fi
+          mkdir -p dist
+          codesign --force --deep --sign - build/AllPassPhase_artefacts/Release/VST3/allpassphase.vst3
+          codesign --force --deep --sign - build/AllPassPhase_artefacts/Release/AU/allpassphase.component
+          codesign --verify --deep --strict build/AllPassPhase_artefacts/Release/VST3/allpassphase.vst3
+          codesign --verify --deep --strict build/AllPassPhase_artefacts/Release/AU/allpassphase.component
+          ditto -c -k --keepParent build/AllPassPhase_artefacts/Release/VST3/allpassphase.vst3 "dist/allpassphase-v${version}-macOS-arm64.vst3.zip"
+          ditto -c -k --keepParent build/AllPassPhase_artefacts/Release/AU/allpassphase.component "dist/allpassphase-v${version}-macOS-arm64.component.zip"
+          for archive in dist/*.zip; do shasum -a 256 "$archive" > "${archive%.zip}.sha256"; done
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: allpassphase-macOS-arm64
           path: dist/*
 
   build-windows:
@@ -58,12 +100,42 @@ jobs:
       - name: Package
         shell: pwsh
         run: |
+          $Version = $env:GITHUB_REF_NAME -replace '^v', ''
+          if ([string]::IsNullOrWhiteSpace($Version) -or $Version -eq $env:GITHUB_REF_NAME) { $Version = '2.0.1' }
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Compress-Archive -Path build/AllPassPhase_artefacts/Release/VST3/allpassphase.vst3 -DestinationPath dist/allpassphase-Windows-x64.vst3.zip
-          (Get-FileHash dist/allpassphase-Windows-x64.vst3.zip -Algorithm SHA256).Hash.ToLower() + "  allpassphase-Windows-x64.vst3.zip" | Out-File -Encoding ascii dist/allpassphase-Windows-x64.sha256
+          $Archive = "allpassphase-v$Version-Windows-x64.vst3.zip"
+          Compress-Archive -Path build/AllPassPhase_artefacts/Release/VST3/allpassphase.vst3 -DestinationPath "dist/$Archive"
+          (Get-FileHash "dist/$Archive" -Algorithm SHA256).Hash.ToLower() + "  $Archive" | Out-File -Encoding ascii "dist/$Archive.sha256"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: allpassphase-Windows-x64
           path: dist/*
+
+  create-release:
+    name: Create v2.0.1 GitHub Release
+    if: github.ref == 'refs/tags/v2.0.1'
+    needs:
+      - build-macos-intel
+      - build-macos-arm64
+      - build-windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          files=()
+          while IFS= read -r file; do files+=("$file"); done < <(find release-assets -type f \( -name '*.zip' -o -name '*.sha256' \) -print)
+          gh release create "$GITHUB_REF_NAME" "${files[@]}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "allpassphase $GITHUB_REF_NAME" \
+            --notes "macOS AU and VST3 builds for Apple Silicon and Intel, plus Windows x64 VST3. macOS bundles use ad-hoc signatures and are not notarized; Gatekeeper may require manual approval on first launch."
