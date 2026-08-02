@@ -1,0 +1,14 @@
+allpassphase pro
+Copyright and attribution
+
+allpassphase pro is an independent fork of the original allpassphase project:
+https://github.com/enummusic/allpassphase
+
+This distribution is maintained as a separate project at:
+https://github.com/enummusic/allpassphase-pro
+
+The allpassphase name, source code, interface artwork and other project assets
+remain subject to the rights and notices of their respective authors. This
+file is included to preserve project attribution with the macOS installer.
+
+The installer does not install or modify user preset files.

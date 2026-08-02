@@ -1,0 +1,8 @@
+#!/bin/sh
+
+set -eu
+
+rm -rf "/Library/Audio/Plug-Ins/Components/allpassphase.component"
+rm -rf "/Library/Audio/Plug-Ins/VST3/allpassphase.vst3"
+
+exit 0

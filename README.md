@@ -34,6 +34,8 @@ Copy the provided `allpassphase.vst3` to `/Library/Audio/Plug-Ins/VST3`.
 
 For Audio Unit hosts, copy `allpassphase.component` to either `~/Library/Audio/Plug-Ins/Components` (for the current user) or `/Library/Audio/Plug-Ins/Components` (for all users), then rescan plug-ins in the host. The macOS AU and VST3 bundles in this release use ad-hoc signatures and are not notarized; macOS may show a Gatekeeper warning the first time, which may require manual approval in Privacy & Security.
 
+The macOS DMG includes an installer PKG for both formats and a separate uninstall PKG. The uninstall package removes only the allpassphase AU and VST3 bundles; it does not remove user presets.
+
 Presets can be selected from the plug-in header. Use Save to create a user preset and Rename to rename the current user preset. User presets are stored in the macOS application support folder under `allpassphase/Presets`.
 
 <h3>Compiling from source</h3>

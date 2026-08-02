@@ -38,6 +38,7 @@ jobs:
           ditto -c -k --keepParent build/AllPassPhase_artefacts/Release/VST3/allpassphase.vst3 "dist/allpassphase-v${version}-macOS-intel-x64.vst3.zip"
           ditto -c -k --keepParent build/AllPassPhase_artefacts/Release/AU/allpassphase.component "dist/allpassphase-v${version}-macOS-intel-x64.component.zip"
           for archive in dist/*.zip; do shasum -a 256 "$archive" > "${archive%.zip}.sha256"; done
+          VERSION="$version" ARCHITECTURE=x86_64 packaging/macos/build_dmg.sh build/AllPassPhase_artefacts/Release dist
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -73,6 +74,7 @@ jobs:
           ditto -c -k --keepParent build/AllPassPhase_artefacts/Release/VST3/allpassphase.vst3 "dist/allpassphase-v${version}-macOS-arm64.vst3.zip"
           ditto -c -k --keepParent build/AllPassPhase_artefacts/Release/AU/allpassphase.component "dist/allpassphase-v${version}-macOS-arm64.component.zip"
           for archive in dist/*.zip; do shasum -a 256 "$archive" > "${archive%.zip}.sha256"; done
+          VERSION="$version" ARCHITECTURE=arm64 packaging/macos/build_dmg.sh build/AllPassPhase_artefacts/Release dist
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -134,7 +136,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           files=()
-          while IFS= read -r file; do files+=("$file"); done < <(find release-assets -type f \( -name '*.zip' -o -name '*.sha256' \) -print)
+          while IFS= read -r file; do files+=("$file"); done < <(find release-assets -type f \( -name '*.zip' -o -name '*.dmg' -o -name '*.sha256' \) -print)
           gh release create "$GITHUB_REF_NAME" "${files[@]}" \
             --repo "$GITHUB_REPOSITORY" \
             --title "allpassphase $GITHUB_REF_NAME" \
