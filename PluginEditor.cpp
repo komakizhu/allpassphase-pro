@@ -502,18 +502,8 @@ void AllPassPhaseAudioProcessorEditor::PhaseField::paint (juce::Graphics& g)
 
 
     const auto centreX = xForFrequency (centreFrequency);
-    const auto centrePosition = juce::jlimit (0.0f, 1.0f,
-                                              (std::log (centreFrequency) - minFrequencyLog)
-                                              / (maxFrequencyLog - minFrequencyLog)
-                                              * static_cast<float> (phaseSampleCount));
-    const auto centreIndex = juce::jlimit (0, phaseSampleCount - 1,
-                                           static_cast<int> (std::floor (centrePosition)));
-    const auto centreBlend = centrePosition - static_cast<float> (centreIndex);
-    const auto selectedPhase = juce::jmap (centreBlend, phases[static_cast<size_t> (centreIndex)],
-                                           phases[static_cast<size_t> (centreIndex + 1)]);
     g.setColour (orange);
     g.drawVerticalLine (juce::roundToInt (centreX), phasePlot.getY(), phasePlot.getBottom());
-    g.fillEllipse (juce::Rectangle<float> (7.0f, 7.0f).withCentre (juce::Point<float> (centreX, yForPhase (selectedPhase))));
 
     const auto phaseBadge = phaseGraph.withHeight (27.0f).withX (phaseGraph.getX() + 14.0f)
                                        .withWidth (juce::jmin (phaseGraph.getWidth() - 28.0f, 160.0f));
