@@ -22,4 +22,4 @@ Security note
 
 The plug-in bundles are ad-hoc signed for direct testing and are not notarized with Apple Developer ID. If macOS shows a Gatekeeper warning on first launch, approve the plug-in in System Settings > Privacy & Security, then rescan it in the host.
 
-The package files themselves are not Developer ID signed. Verify the included SHA256SUMS.txt when needed.
+The package files themselves are not Developer ID signed. A SHA-256 checksum file is provided next to the DMG in the release downloads when needed.

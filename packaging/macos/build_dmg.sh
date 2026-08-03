@@ -72,15 +72,10 @@ pkgbuild \
     --version "$VERSION" \
     "$UNINSTALL_PKG"
 
-cp "$ROOT_DIR/README.md" "$DMG_ROOT/README.md"
-cp "$ROOT_DIR/packaging/macos/README-macOS.txt" "$DMG_ROOT/README-macOS.txt"
+cp "$ROOT_DIR/packaging/macos/README-macOS.txt" "$DMG_ROOT/README.md"
 cp "$ROOT_DIR/packaging/macos/Copyright/allpassphase-COPYRIGHT.txt" "$DMG_ROOT/Copyright/"
 cp "$ROOT_DIR/packaging/macos/Copyright/JUCE-LICENSE.md" "$DMG_ROOT/Copyright/"
 
-(
-    cd "$DMG_ROOT"
-    shasum -a 256 "Install allpassphase.pkg" "Uninstall allpassphase.pkg" > SHA256SUMS.txt
-)
 xattr -cr "$DMG_ROOT" 2>/dev/null || true
 
 DMG_PATH="$OUTPUT_DIR/allpassphase-v${VERSION}-macOS-${ARCHITECTURE}.dmg"
