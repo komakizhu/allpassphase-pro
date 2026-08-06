@@ -3,7 +3,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
-VERSION="${VERSION:-2.0.1}"
+VERSION="${VERSION:-2.0.3}"
 ARCHITECTURE="${ARCHITECTURE:-$(uname -m)}"
 BUILD_RELEASE_DIR="${1:-$ROOT_DIR/build-au-arm64/AllPassPhase_artefacts/Release}"
 OUTPUT_DIR="${2:-$ROOT_DIR/dist-v${VERSION}-${ARCHITECTURE}}"

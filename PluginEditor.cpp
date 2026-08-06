@@ -173,10 +173,16 @@ void AllPassPhaseAudioProcessorEditor::PhaseField::updateVisuals()
     {
         visualFrequency = targetFrequency;
         visualQ = targetQ;
+        phaseDisplayQ = targetQ;
         visualPasses = targetPasses;
         phaseDisplayPasses = targetPasses <= 1.0f
                                  ? targetPasses
                                  : static_cast<float> (juce::roundToInt (targetPasses));
+        phaseEntryProgress = juce::jlimit (0.0f, 1.0f, targetPasses);
+        previousTargetPasses = targetPasses;
+        pendingPhasePasses = targetPasses;
+        phaseEntryStartPasses = phaseDisplayPasses;
+        phaseEntryAnimationActive = false;
         visualsInitialised = true;
         repaint();
         return;
@@ -186,20 +192,57 @@ void AllPassPhaseAudioProcessorEditor::PhaseField::updateVisuals()
     // are display-only and use a short exponential ease so rapid knob movement
     // remains readable without adding latency to the sound.
     constexpr float frameRate = 60.0f;
-    // 120 ms keeps the explanatory animation smooth without feeling sticky.
+    // 75 ms keeps the explanatory animation smooth without feeling sticky.
     constexpr float visualTimeConstant = 0.075f;
     const auto smoothing = 1.0f - std::exp (-1.0f / (frameRate * visualTimeConstant));
     visualFrequency += (targetFrequency - visualFrequency) * smoothing;
     visualQ += (targetQ - visualQ) * smoothing;
+    phaseDisplayQ += (targetQ - phaseDisplayQ) * smoothing;
     visualPasses += (targetPasses - visualPasses) * smoothing;
 
-    // The first stage is the only fractional Passes range. Keep its display
-    // state on the same 60 Hz timer so 0 -> 1 moves in small, visible steps;
-    // above one stage, retain the established integer-stage response.
-    if (targetPasses <= 1.0f)
+    // Detect the target crossing rather than waiting for the eased visual
+    // value to reach zero. This matters when a user moves from the default
+    // stage count to bypass and immediately drags upward again.
+    const auto enteredHigherStages = previousTargetPasses <= 1.0f && targetPasses > 1.0f;
+    if (enteredHigherStages)
+    {
+        phaseEntryAnimationActive = true;
+        phaseEntryProgress = 0.0f;
+        phaseEntryStartPasses = phaseDisplayPasses;
+    }
+
+    if (targetPasses > 1.0f)
+        pendingPhasePasses = targetPasses;
+
+    if (phaseEntryAnimationActive && targetPasses > 1.0f)
+    {
+        // The progress is independent from the final target. Moving the
+        // knob from 20 to 48 while this runs only updates pendingPhasePasses;
+        // it cannot restart or interrupt the first-stage animation.
+        phaseEntryProgress += (1.0f - phaseEntryProgress) * smoothing;
+        const auto entryBlend = juce::jlimit (0.0f, 1.0f, phaseEntryProgress);
+        phaseDisplayPasses = juce::jmap (entryBlend, phaseEntryStartPasses, 1.0f);
+
+        if (phaseEntryProgress >= 0.995f)
+        {
+            phaseEntryProgress = 1.0f;
+            phaseDisplayPasses = static_cast<float> (juce::roundToInt (pendingPhasePasses));
+            phaseEntryAnimationActive = false;
+        }
+    }
+    else if (targetPasses <= 1.0f)
+    {
+        phaseEntryAnimationActive = false;
+        phaseEntryProgress += (targetPasses - phaseEntryProgress) * smoothing;
         phaseDisplayPasses += (targetPasses - phaseDisplayPasses) * smoothing;
+    }
     else
+    {
+        phaseEntryProgress = 1.0f;
         phaseDisplayPasses = static_cast<float> (juce::roundToInt (targetPasses));
+    }
+
+    previousTargetPasses = targetPasses;
     phaseDisplayPasses = juce::jlimit (0.0f, 50.0f, phaseDisplayPasses);
     repaint();
 }
@@ -235,14 +278,14 @@ void AllPassPhaseAudioProcessorEditor::PhaseField::paint (juce::Graphics& g)
 
     auto area = bounds.reduced (12.0f, 12.0f);
     // The time-domain preview uses eased display values so it remains
-    // comfortable to watch. The phase response below intentionally reads the
-    // current parameter values directly and must not introduce visual lag.
+    // comfortable to watch. The Phase curve keeps its immediate frequency
+    // marker and staged Passes behavior, while Q has its own symmetric visual
+    // smoothing so upward and downward turns feel identical.
     const auto waveformCentreFrequency = static_cast<float> (AllPassPhaseAudioProcessorEditor::frequencyFromKnob (visualFrequency));
     const auto waveformPasses = visualPasses;
     const auto waveformTrueQ = AllPassPhaseAudioProcessor::qFromKnob (visualQ);
 
     const auto phaseFrequency = processor.parameters.getRawParameterValue ("frequency")->load();
-    const auto phaseQ = processor.parameters.getRawParameterValue ("q")->load();
     // Keep only the bypass-to-first-stage transition continuous. Above one
     // stage, retain the previous integer-stage visualization so Passes 1, 2,
     // 3... behave exactly as before.
@@ -257,7 +300,7 @@ void AllPassPhaseAudioProcessorEditor::PhaseField::paint (juce::Graphics& g)
     const auto lineVisibility = 0.22f + mix * 0.78f;
     const auto centreFrequency = static_cast<float> (AllPassPhaseAudioProcessorEditor::frequencyFromKnob (phaseFrequency));
     const auto passes = phasePasses;
-    const auto trueQ = AllPassPhaseAudioProcessor::qFromKnob (phaseQ);
+    const auto displayQ = AllPassPhaseAudioProcessor::effectiveQForDisplay (phaseDisplayQ);
     const auto sampleRate = processor.getSampleRate() > 0.0 ? static_cast<float> (processor.getSampleRate()) : 44100.0f;
 
     // Return the phase of one all-pass stage. Passes are applied after the
@@ -267,7 +310,8 @@ void AllPassPhaseAudioProcessorEditor::PhaseField::paint (juce::Graphics& g)
     {
         const auto centreW = 2.0f * pi * stageCentreFrequency / sampleRate;
         const auto probeW = 2.0f * pi * hz / sampleRate;
-        const auto alpha = std::sin (centreW) / (2.0f * stageQ);
+        const auto safeStageQ = juce::jmax (0.001f, stageQ);
+        const auto alpha = std::sin (centreW) / (2.0f * safeStageQ);
         const auto z1 = std::polar (1.0f, -probeW);
         const auto z2 = z1 * z1;
         const auto b1 = -2.0f * std::cos (centreW);
@@ -405,11 +449,14 @@ void AllPassPhaseAudioProcessorEditor::PhaseField::paint (juce::Graphics& g)
     constexpr int phaseSampleCount = 2048;
     std::array<float, phaseSampleCount + 1> phases {};
     float previousSingleStagePhase = 0.0f;
+    float phaseReference = 0.0f;
     for (int i = 0; i <= phaseSampleCount; ++i)
     {
         const auto t = static_cast<float> (i) / static_cast<float> (phaseSampleCount);
         const auto hz = std::exp (minFrequencyLog + t * (maxFrequencyLog - minFrequencyLog));
-        auto phase = phaseAtFrequency (hz, trueQ, centreFrequency);
+        auto phase = phaseAtFrequency (hz, displayQ, centreFrequency);
+        if (! std::isfinite (phase))
+            phase = 0.0f;
         // At the exact 20 Hz lower bound, the principal-value phase can be
         // reported as +pi instead of the continuous negative all-pass branch.
         // Choose the negative branch before unwrapping so the curve stays
@@ -424,33 +471,40 @@ void AllPassPhaseAudioProcessorEditor::PhaseField::paint (juce::Graphics& g)
                 phase += 2.0f * pi;
         }
         previousSingleStagePhase = phase;
+        if (i == 0)
+            phaseReference = phase;
+        // Phase Dispersion is the frequency-dependent part of the response.
+        // Removing the lowest-frequency reference keeps a constant phase
+        // offset (including the 180-degree Q=0 limit) on the 0-degree line.
+        phase -= phaseReference;
         phase *= passes;
         phases[static_cast<size_t> (i)] = phase;
     }
 
     constexpr float radiansToDegrees = 180.0f / pi;
 
-    // Keep the vertical scale independent of Q. The actual phase excursion
-    // is theoretically about 360 degrees per all-pass stage, but the sampled
-    // extrema vary slightly with Q and can otherwise make every grid line
-    // shift while the user turns the Q knob. Use the stage count to establish
-    // a stable range and reserve a small readable range for bypass.
-    const auto scalePasses = juce::jmax (1.0f, static_cast<float> (std::round (passes)));
-    const auto minimumDegrees = -std::ceil (scalePasses * 360.0f / 90.0f) * 90.0f;
-    const auto maximumDegrees = 0.0f;
+    // Keep the curve's vertical scale independent of Q. The actual phase
+    // excursion is theoretically about 360 degrees per all-pass stage, but
+    // the sampled extrema vary slightly with Q. The animated stage count
+    // establishes a stable curve range without making the curve jump while
+    // Q is being adjusted.
+    const auto curveScalePasses = juce::jmax (1.0f, static_cast<float> (std::round (passes)));
+    const auto curveMinimumDegrees = -std::ceil (curveScalePasses * 360.0f / 90.0f) * 90.0f;
+    const auto curveMaximumDegrees = 0.0f;
 
     for (auto& phase : phases)
         phase *= radiansToDegrees;
 
-    const auto yForPhase = [phasePlot, minimumDegrees, maximumDegrees] (float phase)
+    const auto yForPhase = [phasePlot, curveMinimumDegrees, curveMaximumDegrees] (float phase)
     {
-        const auto t = (phase - minimumDegrees) / juce::jmax (0.001f, maximumDegrees - minimumDegrees);
+        const auto t = (phase - curveMinimumDegrees)
+                     / juce::jmax (0.001f, curveMaximumDegrees - curveMinimumDegrees);
         return phasePlot.getBottom() - phasePlot.getHeight() * t;
     };
 
     // A translucent bandwidth window reinforces what Q means without
     // obscuring the response curve.
-    const auto bandwidthOctaves = juce::jlimit (0.2f, 4.0f, 1.0f / trueQ);
+    const auto bandwidthOctaves = juce::jlimit (0.2f, 4.0f, 1.0f / displayQ);
     const auto bandwidthLow = juce::jlimit (20.0f, 20000.0f,
                                             centreFrequency * std::pow (2.0f, -bandwidthOctaves * 0.5f));
     const auto bandwidthHigh = juce::jlimit (20.0f, 20000.0f,
@@ -464,13 +518,31 @@ void AllPassPhaseAudioProcessorEditor::PhaseField::paint (juce::Graphics& g)
     g.drawVerticalLine (juce::roundToInt (bandwidthLeft), phasePlot.getY(), phasePlot.getBottom());
     g.drawVerticalLine (juce::roundToInt (bandwidthRight), phasePlot.getY(), phasePlot.getBottom());
     g.setFont (uiFont (8.5f));
-    const auto phaseSpan = maximumDegrees - minimumDegrees;
-    const auto gridStepDegrees = phaseSpan > 900.0f ? 180.0f : 90.0f;
-    for (auto tick = static_cast<int> (minimumDegrees); tick <= static_cast<int> (maximumDegrees); tick += static_cast<int> (gridStepDegrees))
+
+    // The supporting horizontal grid is deliberately target-driven. It is a
+    // structural guide for the current Intensity range, so it must respond
+    // immediately instead of waiting for the red curve's 0-to-1 entry
+    // animation to finish. Its scale and visibility are independent from the
+    // curve's animated stage count and entry progress.
+    const auto gridTargetPasses = juce::jlimit (0.0f, 50.0f,
+                                                processor.parameters.getRawParameterValue ("intensity")->load() * 50.0f);
+    const auto gridScalePasses = juce::jmax (1.0f, gridTargetPasses);
+    const auto gridMinimumDegrees = -std::ceil (gridScalePasses * 360.0f / 90.0f) * 90.0f;
+    const auto gridMaximumDegrees = 0.0f;
+    const auto gridYForPhase = [phasePlot, gridMinimumDegrees, gridMaximumDegrees] (float phase)
+    {
+        const auto t = (phase - gridMinimumDegrees)
+                     / juce::jmax (0.001f, gridMaximumDegrees - gridMinimumDegrees);
+        return phasePlot.getBottom() - phasePlot.getHeight() * t;
+    };
+    const auto gridPhaseSpan = gridMaximumDegrees - gridMinimumDegrees;
+    const auto gridStepDegrees = gridPhaseSpan > 900.0f ? 180.0f : 90.0f;
+    const auto gridVisibility = juce::jmap (juce::jlimit (0.0f, 1.0f, gridTargetPasses), 0.36f, 0.80f);
+    for (auto tick = static_cast<int> (gridMinimumDegrees); tick <= static_cast<int> (gridMaximumDegrees); tick += static_cast<int> (gridStepDegrees))
     {
         const auto tickValue = static_cast<float> (tick);
-        const auto y = yForPhase (tickValue);
-        g.setColour (tick == 0 ? accentRed.withAlpha (0.85f) : line.withAlpha (0.8f));
+        const auto y = gridYForPhase (tickValue);
+        g.setColour (tick == 0 ? accentRed.withAlpha (0.85f) : line.withAlpha (gridVisibility));
         g.drawHorizontalLine (juce::roundToInt (y), phasePlot.getX(), phasePlot.getRight());
     }
 
@@ -588,7 +660,7 @@ AllPassPhaseAudioProcessorEditor::ParameterKnob::ParameterKnob (juce::AudioProce
         if (parameterID == "frequency")
             display = juce::String (AllPassPhaseAudioProcessorEditor::frequencyFromKnob (value)) + " Hz";
         else if (parameterID == "q")
-            display = juce::String (AllPassPhaseAudioProcessor::qFromKnob (value), 2);
+            display = AllPassPhaseAudioProcessor::qToDisplayString (value);
         else if (parameterID == "intensity")
             display = value <= 0.0f ? "Bypass" : juce::String (juce::roundToInt (value * 50.0f));
         else
@@ -659,7 +731,7 @@ AllPassPhaseAudioProcessorEditor::AllPassPhaseAudioProcessorEditor (AllPassPhase
     subtitleLabel.setFont (displayFont (13.0f, "Bold"));
     subtitleLabel.setVisible (false);
 
-    versionLabel.setText ("v2.0.1", juce::dontSendNotification);
+    versionLabel.setText ("v2.0.3", juce::dontSendNotification);
     versionLabel.setColour (juce::Label::textColourId, textSecondary);
     versionLabel.setFont (uiFont (10.0f, "Medium"));
     versionLabel.setJustificationType (juce::Justification::centredRight);

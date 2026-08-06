@@ -40,6 +40,8 @@ public:
 
     juce::AudioProcessorValueTreeState parameters;
     static float qFromKnob (float value);
+    static float effectiveQForDisplay (float value);
+    static juce::String qToDisplayString (float value);
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();

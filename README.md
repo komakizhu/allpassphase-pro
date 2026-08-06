@@ -1,4 +1,4 @@
-<h1>allpassphase pro VST3/AU 2.0.1</h1>
+<h1>allpassphase pro VST3/AU 2.0.3</h1>
 
 This project is an independent fork of [enummusic/allpassphase](https://github.com/enummusic/allpassphase), with a redesigned interface, preset workflow, and cross-platform VST3 build configuration.
 
@@ -9,7 +9,7 @@ This project is an independent fork of [enummusic/allpassphase](https://github.c
 It creates phase dispersion and leads to a less phase-coherent sound.
 It gives a laser zap sound to soften transients, or gives a unique character to bass sounds.
 To achieve this, it repeatedly runs the audio through all pass filters, thus creating a giant phase shift.
-Version 2.0.1 includes a custom vintage-style VST3/AU interface with factory and user presets.
+Version 2.0.3 includes a custom vintage-style VST3/AU interface with factory and user presets.
 
 <h3>Knobs</h3>
 

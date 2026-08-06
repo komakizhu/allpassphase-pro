@@ -45,8 +45,14 @@ private:
         AllPassPhaseAudioProcessor& processor;
         float visualFrequency = 0.3675f;
         float visualQ = 0.5f;
+        float phaseDisplayQ = 0.5f;
         float visualPasses = 25.0f;
         float phaseDisplayPasses = 25.0f;
+        float phaseEntryProgress = 1.0f;
+        float previousTargetPasses = 25.0f;
+        float pendingPhasePasses = 25.0f;
+        float phaseEntryStartPasses = 0.0f;
+        bool phaseEntryAnimationActive = false;
         bool visualsInitialised = false;
     };
 

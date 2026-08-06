@@ -1,4 +1,4 @@
-name: Build allpassphase 2.0.1 binaries
+name: Build allpassphase 2.0.3 binaries
 
 on:
   workflow_dispatch:
@@ -29,7 +29,7 @@ jobs:
       - name: Package
         run: |
           version="${GITHUB_REF_NAME#v}"
-          if [ -z "$version" ] || [ "$version" = "$GITHUB_REF_NAME" ]; then version="2.0.1"; fi
+          if [ -z "$version" ] || [ "$version" = "$GITHUB_REF_NAME" ]; then version="2.0.3"; fi
           mkdir -p dist
           codesign --force --deep --sign - build/AllPassPhase_artefacts/Release/VST3/allpassphase.vst3
           codesign --force --deep --sign - build/AllPassPhase_artefacts/Release/AU/allpassphase.component
@@ -65,7 +65,7 @@ jobs:
       - name: Package
         run: |
           version="${GITHUB_REF_NAME#v}"
-          if [ -z "$version" ] || [ "$version" = "$GITHUB_REF_NAME" ]; then version="2.0.1"; fi
+          if [ -z "$version" ] || [ "$version" = "$GITHUB_REF_NAME" ]; then version="2.0.3"; fi
           mkdir -p dist
           codesign --force --deep --sign - build/AllPassPhase_artefacts/Release/VST3/allpassphase.vst3
           codesign --force --deep --sign - build/AllPassPhase_artefacts/Release/AU/allpassphase.component
@@ -103,7 +103,7 @@ jobs:
         shell: pwsh
         run: |
           $Version = $env:GITHUB_REF_NAME -replace '^v', ''
-          if ([string]::IsNullOrWhiteSpace($Version) -or $Version -eq $env:GITHUB_REF_NAME) { $Version = '2.0.1' }
+          if ([string]::IsNullOrWhiteSpace($Version) -or $Version -eq $env:GITHUB_REF_NAME) { $Version = '2.0.3' }
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           $Archive = "allpassphase-v$Version-Windows-x64.vst3.zip"
           Compress-Archive -Path build/AllPassPhase_artefacts/Release/VST3/allpassphase.vst3 -DestinationPath "dist/$Archive"
@@ -116,8 +116,8 @@ jobs:
           path: dist/*
 
   create-release:
-    name: Create v2.0.1 GitHub Release
-    if: github.ref == 'refs/tags/v2.0.1'
+    name: Create v2.0.3 GitHub Release
+    if: github.ref == 'refs/tags/v2.0.3'
     needs:
       - build-macos-intel
       - build-macos-arm64

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(AllPassPhase VERSION 2.0.1)
+project(AllPassPhase VERSION 2.0.3)
 
 add_subdirectory(juce)
 

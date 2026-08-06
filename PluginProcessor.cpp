@@ -53,7 +53,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout AllPassPhaseAudioProcessor::
         qId, "Q", juce::NormalisableRange<float> (0.0f, 1.0f, 0.0001f), 0.5f,
         juce::AudioParameterFloatAttributes()
             .withStringFromValueFunction ([] (float value, int) {
-                return juce::String (qFromKnob (value), 2);
+                return qToDisplayString (value);
             })));
 
     layout.add (std::make_unique<juce::AudioParameterFloat> (
@@ -86,6 +86,20 @@ float AllPassPhaseAudioProcessor::qFromKnob (float value)
     // Match the original plug-in: the normalised Q control is multiplied by
     // sqrt(2) before it reaches the all-pass filter.
     return juce::jlimit (0.0f, 1.0f, value) * std::sqrt (2.0f);
+}
+
+float AllPassPhaseAudioProcessor::effectiveQForDisplay (float value)
+{
+    // AllPassFilter::setup() uses this same floor to keep the coefficient
+    // calculation finite. This helper is display-only; qFromKnob() remains
+    // unchanged so the audio parameter and smoothing path are untouched.
+    return juce::jmax (0.001f, qFromKnob (value));
+}
+
+juce::String AllPassPhaseAudioProcessor::qToDisplayString (float value)
+{
+    const auto effectiveQ = effectiveQForDisplay (value);
+    return juce::String (effectiveQ, effectiveQ < 0.01f ? 3 : 2);
 }
 
 juce::File AllPassPhaseAudioProcessor::getPresetDirectory()
