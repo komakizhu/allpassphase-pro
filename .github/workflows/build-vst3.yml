@@ -12,7 +12,7 @@ permissions:
 jobs:
   build-macos-intel:
     name: macOS Intel AU + VST3
-    runs-on: macos-13
+    runs-on: macos-15-intel
     steps:
       - name: Check out source
         uses: actions/checkout@v4
