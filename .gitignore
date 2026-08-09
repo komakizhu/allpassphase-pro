@@ -30,3 +30,6 @@
 *.exe
 *.out
 *.app
+
+# Dependencies fetched by local builds and GitHub Actions
+/clap-juce-extensions/

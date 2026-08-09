@@ -731,7 +731,7 @@ AllPassPhaseAudioProcessorEditor::AllPassPhaseAudioProcessorEditor (AllPassPhase
     subtitleLabel.setFont (displayFont (13.0f, "Bold"));
     subtitleLabel.setVisible (false);
 
-    versionLabel.setText ("v2.0.3", juce::dontSendNotification);
+    versionLabel.setText ("v2.1.0", juce::dontSendNotification);
     versionLabel.setColour (juce::Label::textColourId, textSecondary);
     versionLabel.setFont (uiFont (10.0f, "Medium"));
     versionLabel.setJustificationType (juce::Justification::centredRight);

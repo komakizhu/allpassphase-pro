@@ -1,8 +1,19 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(AllPassPhase VERSION 2.0.3)
+project(AllPassPhase VERSION 2.1.0)
 
 add_subdirectory(juce)
+
+if (APPLE)
+    if (NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/clap-juce-extensions/CMakeLists.txt")
+        message(FATAL_ERROR
+            "macOS builds require clap-juce-extensions. "
+            "Clone https://github.com/free-audio/clap-juce-extensions.git "
+            "with its submodules into clap-juce-extensions/.")
+    endif()
+
+    add_subdirectory(clap-juce-extensions EXCLUDE_FROM_ALL)
+endif()
 
 if (APPLE)
     set(ALLPASS_PHASE_FORMATS AU VST3)
@@ -55,3 +66,12 @@ target_link_libraries(AllPassPhase
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags)
+
+if (APPLE)
+    clap_juce_extensions_plugin(TARGET AllPassPhase
+        CLAP_ID "com.enummusic.allpassphase"
+        CLAP_FEATURES audio-effect phaser
+        CLAP_MANUAL_URL "https://github.com/komakizhu/allpassphase-pro"
+        CLAP_SUPPORT_URL "https://github.com/komakizhu/allpassphase-pro/issues"
+        CLAP_USE_JUCE_PARAMETER_RANGES ALL)
+endif()

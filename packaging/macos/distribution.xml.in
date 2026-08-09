@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+    <title>allpassphase pro @VERSION@</title>
+    <organization>com.enummusic.allpassphase</organization>
+    <options customize="always" require-scripts="false" hostArchitectures="arm64,x86_64"/>
+    <domains enable_localSystem="true" enable_currentUserHome="false" enable_anywhere="false"/>
+
+    <choices-outline>
+        <line choice="au"/>
+        <line choice="vst3"/>
+        <line choice="clap"/>
+    </choices-outline>
+
+    <choice id="au"
+            title="Audio Unit (AU)"
+            description="Install allpassphase for Logic Pro and other Audio Unit hosts."
+            visible="true"
+            start_selected="true">
+        <pkg-ref id="com.enummusic.allpassphase.au"/>
+    </choice>
+
+    <choice id="vst3"
+            title="VST3"
+            description="Install allpassphase for VST3-compatible hosts."
+            visible="true"
+            start_selected="true">
+        <pkg-ref id="com.enummusic.allpassphase.vst3"/>
+    </choice>
+
+    <choice id="clap"
+            title="CLAP"
+            description="Install allpassphase for CLAP-compatible hosts."
+            visible="true"
+            start_selected="true">
+        <pkg-ref id="com.enummusic.allpassphase.clap"/>
+    </choice>
+
+    <pkg-ref id="com.enummusic.allpassphase.au"
+             version="@VERSION@"
+             auth="root"
+             onConclusion="none">allpassphase-au.pkg</pkg-ref>
+    <pkg-ref id="com.enummusic.allpassphase.vst3"
+             version="@VERSION@"
+             auth="root"
+             onConclusion="none">allpassphase-vst3.pkg</pkg-ref>
+    <pkg-ref id="com.enummusic.allpassphase.clap"
+             version="@VERSION@"
+             auth="root"
+             onConclusion="none">allpassphase-clap.pkg</pkg-ref>
+</installer-gui-script>

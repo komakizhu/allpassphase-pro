@@ -1,6 +1,6 @@
-<h1>allpassphase pro VST3/AU 2.0.3</h1>
+<h1>allpassphase pro VST3/AU/CLAP 2.1.0</h1>
 
-This project is an independent fork of [enummusic/allpassphase](https://github.com/enummusic/allpassphase), with a redesigned interface, preset workflow, and cross-platform VST3 build configuration.
+This project is an independent fork of [enummusic/allpassphase](https://github.com/enummusic/allpassphase), with a redesigned interface, preset workflow, cross-platform VST3 builds, and Universal 2 AU/CLAP builds for macOS.
 
 ![allpassphase pro interface](docs/allpassphase-pro-ui.png)
 
@@ -9,7 +9,7 @@ This project is an independent fork of [enummusic/allpassphase](https://github.c
 It creates phase dispersion and leads to a less phase-coherent sound.
 It gives a laser zap sound to soften transients, or gives a unique character to bass sounds.
 To achieve this, it repeatedly runs the audio through all pass filters, thus creating a giant phase shift.
-Version 2.0.3 includes a custom vintage-style VST3/AU interface with factory and user presets.
+Version 2.1.0 includes a custom vintage-style interface with factory and user presets, Universal 2 macOS builds, and simplified installation and removal workflows.
 
 <h3>Knobs</h3>
 
@@ -26,15 +26,17 @@ Always check your downloads at virustotal.com to make sure they have not been co
 
 <h4>Windows</h4>
 
-Simply copy the provided `AllPassPhase.dll` or `AllPassPhase_x64.dll` to your preferred VST installation location.
+Run `allpassphase-v2.1.0-Windows-x64-Setup.exe` and choose a VST3 folder. The installer defaults to `C:\Program Files\Common Files\VST3`, but a custom plug-in folder can be selected. Windows will list allpassphase pro in Installed apps, where it can be uninstalled normally. A ZIP archive is also provided for manual installation.
 
 <h4>Mac</h4>
 
-Copy the provided `allpassphase.vst3` to `/Library/Audio/Plug-Ins/VST3`.
+The recommended Universal 2 DMG supports both Apple Silicon and Intel Macs. It installs native `arm64` and `x86_64` code in the same AU and VST3 bundles.
 
-For Audio Unit hosts, copy `allpassphase.component` to either `~/Library/Audio/Plug-Ins/Components` (for the current user) or `/Library/Audio/Plug-Ins/Components` (for all users), then rescan plug-ins in the host. The macOS AU and VST3 bundles in this release use ad-hoc signatures and are not notarized; macOS may show a Gatekeeper warning the first time, which may require manual approval in Privacy & Security.
+For manual installation, copy the provided Universal 2 `allpassphase.vst3` to `/Library/Audio/Plug-Ins/VST3`.
 
-The macOS DMG includes an installer PKG for both formats and a separate uninstall PKG. The uninstall package removes only the allpassphase AU and VST3 bundles; it does not remove user presets.
+For Audio Unit hosts, copy `allpassphase.component` to either `~/Library/Audio/Plug-Ins/Components` (for the current user) or `/Library/Audio/Plug-Ins/Components` (for all users). For CLAP hosts, copy `allpassphase.clap` to the matching `CLAP` directory under `~/Library/Audio/Plug-Ins` or `/Library/Audio/Plug-Ins`. The macOS AU, VST3 and CLAP bundles in this release use ad-hoc signatures and are not notarized; macOS may show a Gatekeeper warning the first time, which may require manual approval in Privacy & Security.
+
+The macOS DMG includes an installer PKG with selectable AU, VST3 and CLAP components, plus a native Universal uninstaller app. The app lets users choose which plug-in formats to remove and keeps user presets.
 
 Presets can be selected from the plug-in header. Use Save to create a user preset and Rename to rename the current user preset. User presets are stored in the macOS application support folder under `allpassphase/Presets`.
 
